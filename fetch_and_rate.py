@@ -21,10 +21,10 @@ def pick(df, key):
     raise SystemExit(f"Could not find a column for '{key}'. Looked for {CANDS[key]}.\n"
                      f"Columns available: {list(df.columns)}")
 
-def load_raw():
+def load_raw(offset=0):
     from sportsdataverse.mbb import load_mbb_team_boxscore
     t = dt.date.today()
-    season = t.year + 1 if t.month >= 10 else t.year      # 2026-27 season = 2027
+    season = (t.year + 1 if t.month >= 10 else t.year) + offset   # 2026-27 season = 2027
     raw = load_mbb_team_boxscore(seasons=[season], return_as_pandas=True)
     return raw.to_pandas() if hasattr(raw, "to_pandas") else raw
 
@@ -92,8 +92,8 @@ def describe(r):
     if bad: parts.append("Watch: " + ", ".join(bad) + ".")
     return " ".join(parts) or "Fairly balanced, no extreme tendencies."
 
-def build(m):
-    _, _, base, qual, _ = run(m)
+def build(m, prior=None):
+    _, _, base, qual, _ = run(m, prior=prior)
     st = style_table(m, base)
     q = qual.set_index("team")
     games = m.groupby("team").size()
@@ -111,7 +111,16 @@ def build(m):
     return {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), "teams": out}
 
 if __name__ == "__main__":
-    data = build(standardize(load_raw()))
+    # Starting point for each team: half of last season's final rating.
+    prior = None
+    try:
+        last = standardize(load_raw(-1))
+        _, _, b0, _, _ = run(last)
+        prior = {t: 0.5 * r for t, r in zip(b0.team, b0.rating)}
+        print(f"Loaded last-season starting points for {len(prior)} teams")
+    except (Exception, SystemExit) as e:
+        print("Could not load last season, continuing without it:", e)
+    data = build(standardize(load_raw()), prior)
     with open("docs/ratings.json", "w") as f:
         json.dump(data, f)
     print(f"Wrote {len(data['teams'])} teams")

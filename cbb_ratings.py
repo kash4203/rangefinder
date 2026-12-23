@@ -14,7 +14,7 @@ import pandas as pd
 
 # ---- settings you can tune ------------------------------------------------
 HALF_LIFE_DAYS = 45      # recent games count more
-MARGIN_CAP = 25          # cap per-100-possession margin so blowouts don't distort
+MARGIN_CAP = 15          # cap per-100-possession margin so blowouts vs weak teams don't distort
 RIDGE = 8.0              # shrinks ratings toward the prior (higher = more cautious)
 N_DRAWS = 2000           # simulations used for uncertainty
 # ---------------------------------------------------------------------------
