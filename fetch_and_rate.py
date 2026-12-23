@@ -31,9 +31,13 @@ def load_raw():
 def standardize(raw):
     cols = {k: pick(raw, k) for k in CANDS}
     d = raw[list(cols.values())].rename(columns={v: k for k, v in cols.items()}).copy()
+    # Plain Python/numpy types only: the downloaded data can arrive in a special
+    # "arrow" format that some pandas operations (like sum) reject.
     for c in ["pts", "fga", "fta", "orb", "drb", "tov", "tpa"]:
-        d[c] = pd.to_numeric(d[c], errors="coerce")
-    d["date"] = pd.to_datetime(d["date"], errors="coerce").dt.tz_localize(None)
+        d[c] = pd.to_numeric(d[c], errors="coerce").astype("float64")
+    for c in ["game_id", "team_id", "team", "home_away"]:
+        d[c] = d[c].astype(str)
+    d["date"] = pd.to_datetime(d["date"].astype(str), errors="coerce", utc=True).dt.tz_localize(None)
     d = d.dropna().drop_duplicates(["game_id", "team_id"])
     o = d[["game_id", "team_id", "team", "pts", "fga", "fta", "orb", "drb", "tov", "tpa"]]
     o = o.rename(columns={c: "opp_" + c for c in o.columns if c != "game_id"})
