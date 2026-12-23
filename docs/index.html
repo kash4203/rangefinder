@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rangefinder: College Basketball Ratings with Honest Ranges</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Men's college basketball power ratings that show how sure we are: a rank range for every team, chances of a top-25 finish, and a plain-English scouting line. Updated daily.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#14171f;--mute:#5d6674;--line:#dde2ea;--acc:#e8590c;--track:#e6eaf0;color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1118;--card:#151b25;--ink:#eef1f6;--mute:#97a1b0;--line:#252d3a;--acc:#ff8a4c;--track:#222a37}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Outfit,system-ui,sans-serif;line-height:1.45}
+main{max-width:720px;margin:0 auto;padding:20px 16px 56px}
+h1{font-size:2rem;font-weight:800;letter-spacing:-.02em;margin:0}
+h1 span{color:var(--acc)}
+.sub{color:var(--mute);margin:6px 0 14px;max-width:52ch}
+input[type=search]{width:100%;font:inherit;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.row{display:flex;gap:8px;margin:10px 0 4px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;color:var(--ink)}
+.chip{border:1px solid var(--line);background:var(--card);padding:7px 13px;border-radius:999px;font-size:.88rem}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.meta{color:var(--mute);font-size:.82rem;margin:8px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px}
+.top{display:flex;align-items:baseline;gap:12px}
+.rk{font-size:1.6rem;font-weight:800;color:var(--acc);min-width:2.2ch}
+.nm{flex:1;font-weight:600;font-size:1.05rem}
+.rt{font-weight:800}
+.rng{display:flex;justify-content:space-between;font-size:.84rem;color:var(--mute);margin-top:8px}
+.track{position:relative;height:8px;border-radius:4px;background:var(--track);margin-top:6px}
+.seg{position:absolute;top:0;height:100%;border-radius:4px;background:var(--acc);opacity:.85}
+.sum{font-size:.88rem;margin:10px 0 0}
+.more{display:block;margin:16px auto 0;border:1px solid var(--line);background:var(--card);padding:10px 20px;border-radius:10px}
+.foot{font-size:.78rem;color:var(--mute);margin-top:26px}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<h1>Range<span>finder</span></h1>
+<p class="sub">Men's college basketball ratings that show how sure we are. Every team gets a rank range, not just a number.</p>
+<input type="search" id="q" placeholder="Search a team" aria-label="Search a team">
+<div class="row" role="group" aria-label="View">
+<button class="chip" id="vAll" aria-pressed="true">All games</button>
+<button class="chip" id="vQ" aria-pressed="false">Against top-100 opponents</button>
+</div>
+<p class="meta" id="meta">Loading ratings…</p>
+<div id="list"></div>
+<button class="more" id="more" hidden>Show more teams</button>
+<p class="foot">How to read this: the big number is our rank. The bar shows the range the team could plausibly rank in (the middle 80% of 2,000 simulations). Early in the season ranges are wide, and they narrow as games are played. Ratings are points per 100 possessions better than an average team, adjusted for opponent and home court. Game data comes from ESPN box scores via the open-source SportsDataverse project. An independent hobby project, not affiliated with any ranking site or league.</p>
+</main>
+<script>
+var DATA=null,quality=false,shown=50;
+function h(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function render(){
+var list=document.getElementById("list");list.innerHTML="";
+var q=document.getElementById("q").value.trim().toLowerCase();
+var k=quality?"q":"";
+var rows=DATA.teams.slice().sort(function(a,b){return(quality?a.qrank-b.qrank:a.rank-b.rank)}).filter(function(t){return t.team.toLowerCase().indexOf(q)>-1});
+var vis=q?rows:rows.slice(0,shown);
+vis.forEach(function(t){
+var rank=quality?t.qrank:t.rank,lo=quality?t.qlo:t.lo,hi=quality?t.qhi:t.hi,rt=quality?t.qrating:t.rating;
+var c=h("div","card"),top=h("div","top");
+top.appendChild(h("span","rk",rank));top.appendChild(h("span","nm",t.team));top.appendChild(h("span","rt",(rt>=0?"+":"")+rt.toFixed(1)));c.appendChild(top);
+var tr=h("div","track"),sg=h("div","seg");var L=Math.min(lo,100),H=Math.min(hi,100);sg.style.left=((L-1)/100*100)+"%";sg.style.width=Math.max((H-L+1)/100*100,2)+"%";tr.appendChild(sg);c.appendChild(tr);
+var r=h("div","rng");r.appendChild(h("span",null,"Likely No. "+lo+" to No. "+hi));r.appendChild(h("span",null,"Top-25 chance "+Math.round(t.p25*100)+"%"));c.appendChild(r);
+c.appendChild(h("p","sum",t.summary));list.appendChild(c)});
+document.getElementById("more").hidden=!!q||shown>=rows.length;
+document.getElementById("meta").textContent="Updated "+DATA.updated+". Showing "+vis.length+" of "+rows.length+" teams"+(quality?", weighting games against top-100 opponents most.":".");
+}
+function setView(qv){quality=qv;document.getElementById("vAll").setAttribute("aria-pressed",!qv);document.getElementById("vQ").setAttribute("aria-pressed",qv);render()}
+document.getElementById("vAll").onclick=function(){setView(false)};
+document.getElementById("vQ").onclick=function(){setView(true)};
+document.getElementById("q").oninput=render;
+document.getElementById("more").onclick=function(){shown+=50;render()};
+fetch("ratings.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){DATA=d;render()}).catch(function(){document.getElementById("meta").textContent="Ratings will appear after the first daily update."});
+</script>
+</body>
+</html>
